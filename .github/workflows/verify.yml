@@ -1,0 +1,30 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pytest
+        run: pip install pytest
+      - name: Run tests
+        run: python -m pytest tests/ -q
+      - name: Run program and check output
+        run: |
+          sudo mkdir -p /output
+          sudo chown "$USER" /output
+          python main.py
+          python - <<'PY'
+          text = open("/output/entry.txt", encoding="utf-8").read()
+          assert 1 <= len(text) <= 780, len(text)
+          assert len(text.split()) <= 120, len(text.split())
+          assert text == open("entry.txt", encoding="utf-8").read()
+          print(f"OK: {len(text)} chars, {len(text.split())} words")
+          PY
